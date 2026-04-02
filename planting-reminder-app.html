@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planting Calendar & WhatsApp Reminders</title>
+    <style>
+        :root {
+            --green-dark: #2d5016;
+            --green-mid: #4a7c25;
+            --green-light: #7cb342;
+            --green-pale: #e8f5e9;
+            --brown: #795548;
+            --brown-light: #d7ccc8;
+            --orange: #ff8f00;
+            --blue: #1565c0;
+            --pink: #e91e63;
+            --white: #ffffff;
+            --gray-50: #fafafa;
+            --gray-100: #f5f5f5;
+            --gray-200: #eeeeee;
+            --gray-300: #e0e0e0;
+            --gray-600: #757575;
+            --gray-800: #424242;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 50%, #fff8e1 100%);
+            min-height: 100vh;
+            color: var(--gray-800);
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+        .app-header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .app-header p { opacity: 0.85; font-size: 1rem; }
+        .app-header .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+
+        /* === INPUT SECTION === */
+        .input-section {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+        .input-group { display: flex; flex-direction: column; gap: 0.35rem; }
+        .input-group label { font-weight: 600; font-size: 0.85rem; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-group input, .input-group select {
+            padding: 0.7rem 1rem;
+            border: 2px solid var(--gray-300);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .input-group input:focus, .input-group select:focus { border-color: var(--green-mid); }
+        .input-group input { width: 180px; }
+
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary { background: var(--green-mid); color: white; }
+        .btn-primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+        .btn-whatsapp { background: #25d366; color: white; }
+        .btn-whatsapp:hover { background: #1da851; transform: translateY(-1px); }
+        .btn-secondary { background: var(--gray-200); color: var(--gray-800); }
+        .btn-secondary:hover { background: var(--gray-300); }
+
+        /* === ZONE INFO === */
+        .zone-banner {
+            background: linear-gradient(135deg, #fff8e1, #fff3e0);
+            border-left: 4px solid var(--orange);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+        .zone-banner.visible { display: flex; align-items: center; gap: 1rem; }
+        .zone-banner .zone-number { font-size: 2rem; font-weight: 800; color: var(--orange); }
+        .zone-banner .zone-details h3 { font-size: 1rem; color: var(--gray-800); }
+        .zone-banner .zone-details p { font-size: 0.85rem; color: var(--gray-600); margin-top: 2px; }
+
+        /* === TABS === */
+        .tabs {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1.5rem;
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 0.35rem;
+            box-shadow: var(--shadow);
+        }
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            color: var(--gray-600);
+        }
+        .tab:hover { background: var(--green-pale); }
+        .tab.active { background: var(--green-mid); color: white; }
+
+        /* === CALENDAR GRID === */
+        .calendar-section { display: none; }
+        .calendar-section.visible { display: block; }
+
+        /* === CALENDAR TABLE LAYOUT === */
+        .cal-table-wrap {
+            background: var(--white);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .cal-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cal-table thead th {
+            padding: 0.7rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            text-align: left;
+            vertical-align: middle;
+            border-bottom: 2px solid var(--gray-200);
+        }
+        .cal-table thead th.col-date { background: var(--green-dark); color: white; width: 150px; }
+        .cal-table thead th.col-action { background: #455a64; color: white; width: 130px; }
+        .cal-table thead th.col-veg { background: #558b2f; color: white; }
+        .cal-table thead th.col-herb { background: #00796b; color: white; }
+        .cal-table thead th.col-flower { background: #ad1457; color: white; }
+        .cal-table thead th.col-fruit { background: #e65100; color: white; }
+        .cal-table thead th.col-plants { background: #37474f; color: white; }
+        .cal-table tbody tr { border-bottom: 1px solid var(--gray-200); }
+        .cal-table tbody tr:last-child { border-bottom: none; }
+        .cal-table tbody tr:hover { background: var(--gray-50); }
+        .cal-table tbody td {
+            padding: 0.6rem 0.75rem;
+            vertical-align: top;
+            font-size: 0.85rem;
+            line-height: 1.55;
+        }
+        .cal-table tbody td.date-cell {
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+            line-height: 1.3;
+        }
+        .cal-table tbody td.date-cell .date-day {
+            font-size: 1.3rem;
+            display: block;
+        }
+        .cal-table tbody td.date-cell .date-month {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        .cal-table tbody td.action-cell {
+            font-weight: 600;
+            font-size: 0.75rem;
+            vertical-align: middle;
+            text-align: center;
+        }
+        .action-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .action-badge-seed { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+        .action-badge-transplant { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .action-badge-direct { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+        .cal-month-divider td {
+            background: var(--gray-100);
+            padding: 0.35rem 0.75rem;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--gray-700);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--gray-300);
+        }
+        .cal-table tbody td.empty-cell { color: var(--gray-300); text-align: center; font-size: 0.8rem; }
+
+        /* Plant chips inside table cells */
+        .plant-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin: 2px 3px 2px 0;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        .chip-seed { background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+        .chip-transplant { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .chip-direct { background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb; }
+        .plant-chip .chip-icon { font-size: 0.9rem; }
+
+        /* Action sub-labels inside cells */
+        .cell-action-label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0.4rem 0 0.15rem 0;
+            padding-bottom: 0.1rem;
+            color: var(--gray-600);
+        }
+        .cell-action-label:first-child { margin-top: 0; }
+
+        /* Calendar legend */
+        .cal-legend {
+            display: flex;
+            gap: 1.5rem;
+            padding: 0.75rem 1rem;
+            background: var(--gray-50);
+            border-bottom: 1px solid var(--gray-200);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .cal-legend-item { display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--gray-600); }
+        .cal-legend-dot {
+            width: 22px; height: 14px; border-radius: 4px; display: inline-block;
+        }
+
+        .tag-seed { background: #fff3e0; color: #e65100; }
+        .tag-transplant { background: #e8f5e9; color: #2e7d32; }
+        .tag-direct { background: #e3f2fd; color: #1565c0; }
+        .plant-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .month-colors { --jan: #5c6bc0; --feb: #7e57c2; --mar: #66bb6a; --apr: #26a69a; --may: #ffb300; --jun: #ff7043; --jul: #ef5350; --aug: #ec407a; --sep: #ab47bc; --oct: #8d6e63; --nov: #78909c; --dec: #546e7a; }
+
+        @media (max-width: 900px) {
+            .cal-table { font-size: 0.78rem; }
+            .cal-table thead th, .cal-table tbody td { padding: 0.4rem 0.5rem; }
+            .plant-chip { font-size: 0.72rem; padding: 1px 5px; }
+            .cal-table thead th.col-date { width: 80px; }
+            .cal-table thead th.col-action { width: 90px; }
+            .cal-table tbody td.date-cell .date-day { font-size: 1rem; }
+            .action-badge { font-size: 0.6rem; padding: 2px 6px; }
+        }
+
+        /* === WHATSAPP SECTION === */
+        .whatsapp-section {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-top: 1.5rem;
+            display: none;
+        }
+        .whatsapp-section.visible { display: block; }
+        .whatsapp-section h2 { font-size: 1.3rem; margin-bottom: 0.25rem; }
+        .whatsapp-section p.subtitle { color: var(--gray-600); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+        .reminder-status {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .reminder-status.success { display: block; background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .reminder-status.error { display: block; background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .reminder-status.info { display: block; background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+
+        /* === LIST VIEW === */
+        .list-view { display: none; }
+        .list-view.visible { display: block; }
+        .list-table {
+            width: 100%;
+            background: var(--white);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border-collapse: collapse;
+        }
+        .list-table thead th {
+            background: var(--green-mid);
+            color: white;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .list-table tbody td {
+            padding: 0.65rem 1rem;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 0.9rem;
+        }
+        .list-table tbody tr:hover { background: var(--green-pale); }
+
+        /* === TIMELINE VIEW === */
+        .timeline-view { display: none; }
+        .timeline-view.visible { display: block; }
+        .timeline-container {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+        }
+        .timeline-header {
+            display: grid;
+            grid-template-columns: 160px repeat(12, 1fr);
+            gap: 0;
+            margin-bottom: 0.5rem;
+        }
+        .timeline-header span {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+            color: var(--gray-600);
+            text-transform: uppercase;
+        }
+        .timeline-row {
+            display: grid;
+            grid-template-columns: 160px repeat(12, 1fr);
+            gap: 0;
+            align-items: center;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid var(--gray-100);
+        }
+        .timeline-row:hover { background: var(--gray-50); }
+        .timeline-plant-name { font-size: 0.85rem; font-weight: 500; padding-right: 0.5rem; }
+        .timeline-cell { height: 24px; position: relative; }
+        .timeline-bar {
+            height: 18px;
+            border-radius: 9px;
+            position: absolute;
+            top: 3px;
+        }
+        .bar-seed { background: linear-gradient(90deg, #ffcc80, #ffa726); }
+        .bar-transplant { background: linear-gradient(90deg, #a5d6a7, #66bb6a); }
+        .bar-direct { background: linear-gradient(90deg, #90caf9, #42a5f5); }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+        .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--gray-600); }
+        .legend-dot { width: 14px; height: 14px; border-radius: 7px; }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: var(--gray-600);
+        }
+        .no-data .icon { font-size: 3rem; margin-bottom: 0.5rem; }
+
+        /* Scheduled reminders list */
+        .scheduled-list { margin-top: 1.5rem; }
+        .scheduled-list h3 { font-size: 1rem; margin-bottom: 0.75rem; color: var(--gray-800); }
+        .scheduled-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 1rem;
+            background: var(--gray-50);
+            border-radius: 8px;
+            margin-bottom: 0.4rem;
+            font-size: 0.88rem;
+        }
+        .scheduled-item .plant-info { display: flex; align-items: center; gap: 0.5rem; }
+        .scheduled-item .reminder-date { color: var(--gray-600); font-size: 0.82rem; }
+
+        @media (max-width: 768px) {
+            .input-section { flex-direction: column; }
+            .input-group input { width: 100%; }
+            .month-grid { grid-template-columns: 1fr; }
+            .timeline-container { min-width: 800px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-header">
+    <div class="icon">&#127793;</div>
+    <h1>Planting Calendar & Reminders</h1>
+    <p>Enter your zipcode to get a personalized planting schedule with WhatsApp reminders</p>
+</div>
+
+<div class="container">
+    <!-- Input -->
+    <div class="input-section">
+        <div class="input-group">
+            <label>Zipcode</label>
+            <input type="text" id="zipcode" placeholder="e.g. 90210" maxlength="5" pattern="[0-9]{5}">
+        </div>
+        <div class="input-group">
+            <label>Year</label>
+            <select id="year">
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" id="generateBtn" onclick="handleGenerate()">&#127807; Generate Calendar</button>
+    </div>
+
+    <!-- NOAA Frost Data Status -->
+    <div id="noaaStatus" style="font-size:0.82rem;display:none;padding:0.65rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
+    <!-- Hidden inputs for frost dates (auto-filled by NOAA, or manual override) -->
+    <input type="hidden" id="customLastFrost">
+    <input type="hidden" id="customFirstFrost">
+    <input type="hidden" id="noaaToken" value="">
+
+    <!-- Manual Override (collapsed by default) -->
+    <details style="margin-bottom:1rem;">
+        <summary style="cursor:pointer;font-size:0.85rem;color:var(--gray-600);padding:0.5rem 0;">
+            &#9881; Advanced: Manually override frost dates
+        </summary>
+        <div class="input-section" style="margin-top:0.5rem;flex-wrap:wrap;gap:1rem;align-items:flex-end;">
+            <div class="input-group">
+                <label>Last Spring Frost</label>
+                <input type="date" id="manualLastFrost" style="width:200px;">
+            </div>
+            <div class="input-group">
+                <label>First Fall Frost</label>
+                <input type="date" id="manualFirstFrost" style="width:200px;">
+            </div>
+            <button class="btn btn-secondary" onclick="applyManualDates()" style="font-size:0.85rem;padding:0.55rem 1rem;">Apply</button>
+            <button class="btn btn-secondary" onclick="clearCustomDates()" style="font-size:0.85rem;padding:0.55rem 1rem;">Clear</button>
+            <a id="almanacLink" href="https://www.almanac.com/gardening/frostdates" target="_blank" rel="noopener"
+               style="font-size:0.78rem;color:var(--blue);text-decoration:none;"
+               onclick="updateAlmanacLink()">
+               Farmer's Almanac &rarr;
+            </a>
+        </div>
+    </details>
+
+    <!-- Zone Banner -->
+    <div class="zone-banner" id="zoneBanner">
+        <div>
+            <div class="zone-number" id="zoneNumber"></div>
+        </div>
+        <div class="zone-details">
+            <h3 id="zoneTitle"></h3>
+            <p id="zoneDesc"></p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" id="tabs" style="display:none;">
+        <div class="tab active" onclick="switchTab('calendar')">&#128197; Calendar</div>
+        <div class="tab" onclick="switchTab('timeline')">&#128200; Timeline</div>
+        <div class="tab" onclick="switchTab('list')">&#128203; Full List</div>
+    </div>
+
+    <!-- Calendar View -->
+    <div class="calendar-section" id="calendarView"></div>
+
+    <!-- Timeline View -->
+    <div class="timeline-view" id="timelineView"></div>
+
+    <!-- List View -->
+    <div class="list-view" id="listView"></div>
+
+    <!-- WhatsApp Reminders Section -->
+    <div class="whatsapp-section" id="whatsappSection">
+        <h2>&#128242; WhatsApp Reminders</h2>
+        <p class="subtitle">Get a message 3 days before each planting window opens.</p>
+
+        <div style="max-width:420px;margin-bottom:1.25rem;">
+            <label style="display:block;font-weight:700;font-size:0.9rem;margin-bottom:0.4rem;color:var(--green-dark);">Your WhatsApp Number</label>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                <input type="text" id="userPhone" placeholder="+1XXXXXXXXXX" style="flex:1;padding:0.7rem 1rem;border:2px solid #25d366;border-radius:var(--radius);font-size:1rem;outline:none;">
+                <button class="btn btn-whatsapp" onclick="sendTestMessage()" style="white-space:nowrap;">&#9989; Test</button>
+            </div>
+            <div class="hint" style="margin-top:0.35rem;">Include country code, e.g. +14085551234</div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+            <button class="btn btn-whatsapp" onclick="scheduleAllReminders()">&#128276; Schedule All Reminders</button>
+            <button class="btn btn-secondary" onclick="exportICS()">&#128197; Export .ics Calendar</button>
+        </div>
+
+        <div class="reminder-status" id="reminderStatus"></div>
+
+        <div class="scheduled-list" id="scheduledList"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// PLANTING DATA ENGINE
+// ============================================================
+
+// Zipcode to USDA Hardiness Zone mapping (prefix-based)
+const zipToZone = {
+    // Northeast
+    '010': '5b', '011': '5b', '012': '5a', '013': '5b', '014': '6a', '015': '6a', '016': '5b', '017': '6a', '018': '6b', '019': '6b',
+    '020': '6b', '021': '6b', '022': '6b', '023': '6a', '024': '6b', '025': '5b', '026': '5a', '027': '6a', '028': '6a', '029': '6a',
+    '030': '5b', '031': '5a', '032': '5a', '033': '5a', '034': '5b', '035': '4b', '036': '4a', '037': '5a', '038': '5b', '039': '5a',
+    '040': '5a', '041': '5a', '042': '4b', '043': '5a', '044': '4b', '045': '5a', '046': '4a', '047': '4a', '048': '3b', '049': '4b',
+    '050': '4b', '051': '4b', '052': '4b', '053': '4a', '054': '4a', '055': '4b', '056': '4a', '057': '4b', '058': '4b', '059': '4b',
+    '060': '6b', '061': '6a', '062': '6b', '063': '6b', '064': '6a', '065': '6a', '066': '6b', '067': '6a', '068': '6b', '069': '6b',
+    '070': '7a', '071': '7a', '072': '6b', '073': '6b', '074': '6b', '075': '6b', '076': '6b', '077': '7a', '078': '6b', '079': '6b',
+    '080': '7a', '081': '7a', '082': '7a', '083': '7a', '084': '7a', '085': '7a', '086': '6b', '087': '6b', '088': '6b', '089': '7a',
+    // NY region
+    '100': '7b', '101': '7a', '102': '7a', '103': '7b', '104': '7a', '105': '6b', '106': '6b', '107': '6b', '108': '6b', '109': '6a',
+    '110': '7b', '111': '7b', '112': '7b', '113': '7b', '114': '7a', '115': '7a', '116': '7a', '117': '7a', '118': '7a', '119': '7a',
+    '120': '5b', '121': '5a', '122': '5b', '123': '6a', '124': '5b', '125': '6a', '126': '5b', '127': '5b', '128': '5a', '129': '5b',
+    '130': '5b', '131': '5a', '132': '5b', '133': '5b', '134': '5b', '135': '5b', '136': '4b', '137': '5a', '138': '5b', '139': '5b',
+    '140': '6a', '141': '5b', '142': '6a', '143': '5b', '144': '6a', '145': '5b', '146': '6a', '147': '5b', '148': '5b', '149': '6a',
+    // PA
+    '150': '6b', '151': '6b', '152': '6a', '153': '6a', '154': '6a', '155': '5b', '156': '6a', '157': '6a', '158': '6a', '159': '6a',
+    '160': '6a', '161': '5b', '162': '5b', '163': '6a', '164': '5b', '165': '6a', '166': '5b', '167': '6a', '168': '6a', '169': '6b',
+    '170': '6b', '171': '6b', '172': '6b', '173': '6b', '174': '6a', '175': '6b', '176': '6b', '177': '6b', '178': '6b', '179': '6b',
+    '180': '6b', '181': '6b', '182': '6a', '183': '6a', '184': '6a', '185': '6a', '186': '5b', '187': '6a', '188': '6a', '189': '7a',
+    '190': '7a', '191': '7a', '192': '7a', '193': '6b', '194': '7a', '195': '6b', '196': '7a',
+    // DC / VA / MD
+    '200': '7a', '201': '7a', '202': '7a', '203': '7a', '204': '7a', '205': '7a', '206': '7a', '207': '7a', '208': '7a', '209': '7a',
+    '210': '7a', '211': '7a', '212': '7a', '213': '7a', '214': '7a', '215': '7a', '216': '7a', '217': '6b', '218': '6b', '219': '7a',
+    '220': '7a', '221': '7a', '222': '7a', '223': '7a', '224': '7a', '225': '7a', '226': '7a', '227': '7a', '228': '7a', '229': '7a',
+    '230': '7b', '231': '8a', '232': '7b', '233': '8a', '234': '7b', '235': '8a', '236': '8a', '237': '7b', '238': '7a', '239': '7a',
+    '240': '6b', '241': '6b', '242': '6a', '243': '6b', '244': '7a', '245': '7a', '246': '6b', '247': '6b', '248': '6a', '249': '6b',
+    // Carolinas
+    '270': '7b', '271': '7b', '272': '7b', '273': '7b', '274': '7b', '275': '7b', '276': '7a', '277': '8a', '278': '8a', '279': '8a',
+    '280': '7b', '281': '8a', '282': '7b', '283': '8a', '284': '7b', '285': '8a', '286': '7b', '287': '7b', '288': '8a', '289': '7b',
+    '290': '8a', '291': '8a', '292': '8b', '293': '8a', '294': '8a', '295': '8a', '296': '7b', '297': '8a', '298': '8b', '299': '9a',
+    // Georgia / Florida
+    '300': '7b', '301': '7b', '302': '8a', '303': '7b', '304': '7b', '305': '7b', '306': '8a', '307': '8a', '308': '8a', '309': '8a',
+    '310': '8a', '311': '8a', '312': '8b', '313': '8b', '314': '9a', '315': '8b', '316': '8a', '317': '8a', '318': '8a', '319': '8b',
+    '320': '9a', '321': '9b', '322': '9a', '323': '9a', '324': '8b', '325': '9a', '326': '9a', '327': '9b', '328': '9b', '329': '10a',
+    '330': '10b', '331': '10b', '332': '10a', '333': '10b', '334': '10b', '335': '10a', '336': '9b', '337': '9b', '338': '10a', '339': '10a',
+    '340': '10a', '341': '9b', '342': '9b', '343': '9a', '344': '9a', '345': '9a', '346': '9a', '347': '9b',
+    // Midwest
+    '400': '6b', '401': '6b', '402': '6b', '403': '6b', '404': '6b', '405': '6b', '406': '6b', '407': '6a', '408': '6a', '409': '6b',
+    '410': '6b', '411': '6a', '412': '6b', '413': '6b', '414': '6b', '415': '6b', '416': '6a', '417': '6b', '418': '6b', '419': '6a',
+    '420': '6b', '421': '7a', '422': '7a', '423': '7a', '424': '6b', '425': '7a', '426': '6b', '427': '6b',
+    '430': '6a', '431': '6a', '432': '6a', '433': '5b', '434': '6a', '435': '6a', '436': '6a', '437': '6a', '438': '6a', '439': '6a',
+    '440': '6a', '441': '6a', '442': '6a', '443': '6a', '444': '6a', '445': '6a', '446': '5b', '447': '6a', '448': '6a', '449': '6a',
+    '450': '6a', '451': '6a', '452': '6b', '453': '6a', '454': '6a', '455': '6a', '456': '6a', '457': '6a', '458': '6a', '459': '5b',
+    '460': '5b', '461': '5b', '462': '5b', '463': '5b', '464': '5b', '465': '5b', '466': '5b', '467': '5b', '468': '5b', '469': '5b',
+    '470': '5b', '471': '6a', '472': '6a', '473': '6b', '474': '6b', '475': '6a', '476': '6a', '477': '6b', '478': '5b', '479': '5b',
+    '480': '6a', '481': '6a', '482': '6b', '483': '6a', '484': '6a', '485': '6a', '486': '5b', '487': '5b', '488': '5b', '489': '5a',
+    '490': '6a', '491': '5b', '492': '6a', '493': '5b', '494': '5a', '495': '5a', '496': '5a', '497': '4b', '498': '5a', '499': '5a',
+    '500': '5a', '501': '5a', '502': '5a', '503': '5a', '504': '4b', '505': '4b', '506': '5a', '507': '5a', '508': '5a', '509': '5a',
+    '510': '5a', '511': '5a', '512': '5a', '513': '5a', '514': '5a', '515': '5a', '516': '5a', '520': '5a', '521': '5a',
+    '530': '5a', '531': '5a', '532': '5b', '534': '5a', '535': '4b', '537': '5a', '538': '4b', '539': '4a', '540': '4a', '541': '4a',
+    '542': '4a', '543': '4a', '544': '3b', '545': '4a', '546': '4a', '547': '4b', '548': '4b', '549': '4a',
+    '550': '4b', '551': '4b', '553': '4b', '554': '4a', '556': '3b', '557': '4b', '558': '4a', '559': '4a',
+    '560': '4b', '561': '4a', '562': '4b', '563': '4b', '564': '4a', '565': '3b', '566': '3b', '567': '3a',
+    // Texas
+    '700': '9a', '701': '9a', '702': '9a', '703': '9a', '704': '9a', '705': '9a', '706': '8b', '707': '9a', '708': '9a', '709': '9a',
+    '710': '8b', '711': '8b', '712': '8a', '713': '8a', '714': '8a',
+    '730': '7b', '731': '7a', '734': '7a', '735': '7b', '736': '7b', '737': '7b', '738': '7a', '739': '7b', '740': '7b', '741': '7b',
+    '743': '7b', '744': '7a', '745': '7a', '746': '7b', '747': '7b', '748': '7b', '749': '7b',
+    '750': '8a', '751': '8a', '752': '8a', '753': '8a', '754': '8a', '755': '8a', '756': '8a', '757': '8a', '758': '8a', '759': '8a',
+    '760': '8a', '761': '8a', '762': '8a', '763': '8a', '764': '8a', '765': '8a', '766': '8a', '767': '7b', '768': '7b', '769': '8a',
+    '770': '9a', '771': '9a', '772': '9a', '773': '9a', '774': '9a', '775': '9a', '776': '9a', '777': '9a', '778': '9a', '779': '9a',
+    '780': '8b', '781': '8b', '782': '8b', '783': '9a', '784': '9a', '785': '9b', '786': '8b', '787': '8b', '788': '8b', '789': '8a',
+    '790': '7a', '791': '7a', '792': '7b', '793': '7b', '794': '7a', '795': '7b', '796': '8a', '797': '8a', '798': '8a', '799': '7b',
+    // Mountain West
+    '800': '5b', '801': '5b', '802': '5b', '803': '6a', '804': '5a', '805': '5a', '806': '5b', '807': '4b', '808': '5a', '809': '5a',
+    '810': '5b', '811': '4b', '812': '4a', '813': '4b', '814': '4b', '815': '4a', '816': '4b',
+    '820': '5a', '821': '4b', '822': '5a', '823': '4a', '824': '4b', '825': '4a', '826': '4b', '827': '4b', '828': '4a', '829': '4a',
+    '830': '5b', '831': '5b', '832': '5b', '833': '6a', '834': '6b', '835': '6b', '836': '5b', '837': '5a', '838': '6a',
+    '840': '6b', '841': '5b', '842': '5b', '843': '6a', '844': '5b', '845': '6a', '846': '5a', '847': '5a',
+    '850': '9b', '851': '9b', '852': '9b', '853': '9b', '855': '9a', '856': '9a', '857': '8b', '859': '7b', '860': '8b',
+    '863': '9b', '864': '9a', '865': '8a',
+    '870': '7b', '871': '7a', '872': '7a', '873': '7a', '874': '6b', '875': '7b', '877': '7a', '878': '7b', '879': '7b', '880': '8a', '881': '7b', '882': '7b', '883': '7b', '884': '7a',
+    // California
+    '900': '10a', '901': '10a', '902': '10b', '903': '10a', '904': '10a', '905': '10a', '906': '10b', '907': '10a', '908': '10a', '909': '9b',
+    '910': '10a', '911': '10a', '912': '10a', '913': '10a', '914': '10a', '915': '9a', '916': '9b', '917': '10a', '918': '10a', '919': '10a',
+    '920': '10b', '921': '10b', '922': '10a', '923': '10a', '924': '10a', '925': '9b', '926': '10a', '927': '10a', '928': '9b',
+    '930': '9b', '931': '9a', '932': '9b', '933': '9a', '934': '10a', '935': '8b', '936': '9b', '937': '9b', '938': '9a', '939': '10a',
+    '940': '10a', '941': '10b', '942': '10a', '943': '9b', '944': '10a', '945': '10a', '946': '10a', '947': '10a', '948': '10a', '949': '10a',
+    '950': '9b', '951': '10a', '952': '9b', '953': '9b', '954': '10a', '955': '9b', '956': '9b', '957': '9b', '958': '9b', '959': '9a',
+    '960': '9b', '961': '9a',
+    // Pacific NW
+    '970': '8b', '971': '8b', '972': '8b', '973': '8b', '974': '8a', '975': '8a', '976': '7b', '977': '7a', '978': '6b', '979': '6a',
+    '980': '8b', '981': '8b', '982': '8a', '983': '8b', '984': '8a', '985': '8b', '986': '6b', '987': '6a', '988': '6b', '989': '6a',
+    '990': '6b', '991': '6a', '992': '6b', '993': '6a', '994': '6a',
+    // Alaska/Hawaii
+    '995': '4a', '996': '3a', '997': '4b', '998': '2a', '999': '1a',
+    '967': '11a', '968': '11a',
+    // Extra coverage - South
+    '350': '7b', '351': '7b', '352': '8a', '353': '7b', '354': '7b', '355': '7b', '356': '7b', '357': '7b', '358': '8a', '359': '8a',
+    '360': '8a', '361': '8a', '362': '8a', '363': '8a', '364': '8a', '365': '8a', '366': '8b', '367': '8a', '368': '8a', '369': '8a',
+    '370': '7a', '371': '7a', '372': '7a', '373': '7a', '374': '7a', '375': '7b', '376': '7a', '377': '7a', '378': '7a', '379': '7a',
+    '380': '7b', '381': '7b', '382': '7b', '383': '7b', '384': '7b', '385': '7b', '386': '8a', '387': '8a', '388': '8a', '389': '8a',
+    '390': '8a', '391': '8a', '392': '8a', '393': '8b', '394': '8b', '395': '8a', '396': '8b', '397': '8a',
+    '600': '5b', '601': '5a', '602': '5b', '603': '5b', '604': '5b', '605': '5b', '606': '6a', '607': '5b', '608': '5b', '609': '5b',
+    '610': '5b', '611': '5a', '612': '5b', '613': '5b', '614': '5b', '615': '5b', '616': '5b', '617': '5b', '618': '6b', '619': '6b',
+    '620': '5b', '621': '5b', '622': '6a', '623': '6a', '624': '6a', '625': '5b', '626': '5b', '627': '5b', '628': '6a', '629': '6b',
+    '630': '6b', '631': '6a', '634': '6a', '635': '6a', '636': '6b', '637': '6b', '638': '6b', '639': '6b',
+    '640': '6a', '641': '5b', '644': '6a', '645': '6a', '646': '6a', '647': '6b', '648': '6b', '649': '6b',
+    '650': '6b', '651': '6b', '652': '6b', '653': '6b', '654': '6a', '655': '6a', '656': '6a', '657': '6a', '658': '6a', '659': '6a',
+    '660': '6a', '661': '5b', '662': '5b', '664': '6a', '665': '6a', '666': '6a', '667': '6a', '668': '6a', '669': '6a',
+    '670': '6b', '671': '6a', '672': '6b', '673': '6b', '674': '6a', '675': '6a', '676': '6a', '677': '5b',
+    '680': '5b', '681': '5b', '683': '5a', '684': '5a', '685': '5a', '686': '5a', '687': '5a', '688': '5a', '689': '4b', '690': '5a', '691': '5a', '692': '5a', '693': '4b',
+};
+
+// Zone to frost dates (approximate last spring frost and first fall frost)
+const zoneFrostDates = {
+    '1a':  { lastFrost: [6, 15], firstFrost: [7, 15] },
+    '1b':  { lastFrost: [6, 1],  firstFrost: [8, 1] },
+    '2a':  { lastFrost: [5, 25], firstFrost: [8, 20] },
+    '2b':  { lastFrost: [5, 20], firstFrost: [8, 25] },
+    '3a':  { lastFrost: [5, 15], firstFrost: [9, 5] },
+    '3b':  { lastFrost: [5, 10], firstFrost: [9, 15] },
+    '4a':  { lastFrost: [5, 5],  firstFrost: [9, 20] },
+    '4b':  { lastFrost: [4, 28], firstFrost: [9, 28] },
+    '5a':  { lastFrost: [4, 20], firstFrost: [10, 5] },
+    '5b':  { lastFrost: [4, 12], firstFrost: [10, 12] },
+    '6a':  { lastFrost: [4, 5],  firstFrost: [10, 18] },
+    '6b':  { lastFrost: [3, 28], firstFrost: [10, 25] },
+    '7a':  { lastFrost: [3, 20], firstFrost: [11, 1] },
+    '7b':  { lastFrost: [3, 12], firstFrost: [11, 8] },
+    '8a':  { lastFrost: [3, 5],  firstFrost: [11, 15] },
+    '8b':  { lastFrost: [2, 25], firstFrost: [11, 22] },
+    '9a':  { lastFrost: [2, 15], firstFrost: [12, 1] },
+    '9b':  { lastFrost: [2, 1],  firstFrost: [12, 15] },
+    '10a': { lastFrost: [1, 20], firstFrost: [12, 20] },
+    '10b': { lastFrost: [1, 10], firstFrost: [12, 28] },
+    '11a': { lastFrost: [1, 1],  firstFrost: [12, 31] },
+    '11b': { lastFrost: [1, 1],  firstFrost: [12, 31] },
+};
+
+// Plant database: weeksBeforeFrost = start indoors X weeks before last frost
+// weeksAfterFrost = transplant/direct sow X weeks after last frost
+// type: seed (start indoors), transplant (move outside), direct (direct sow outside)
+const plants = [
+    // VEGETABLES
+    { name: 'Tomato',           icon: '&#127813;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Pepper',           icon: '&#127798;', category: 'vegetable', seedIndoorsWeeks: -10, transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Eggplant',         icon: '&#127814;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Cucumber',         icon: '&#129362;', category: 'vegetable', seedIndoorsWeeks: -4,  transplantWeeks: 2,  directSowWeeks: 2 },
+    { name: 'Squash / Zucchini',icon: '&#129389;', category: 'vegetable', seedIndoorsWeeks: -4,  transplantWeeks: 2,  directSowWeeks: 2 },
+    { name: 'Pumpkin',          icon: '&#127875;', category: 'vegetable', seedIndoorsWeeks: -3,  transplantWeeks: 2,  directSowWeeks: 2 },
+    { name: 'Melon',            icon: '&#127816;', category: 'vegetable', seedIndoorsWeeks: -4,  transplantWeeks: 2,  directSowWeeks: 2 },
+    { name: 'Lettuce',          icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -6,  transplantWeeks: -2, directSowWeeks: -2 },
+    { name: 'Spinach',          icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -4 },
+    { name: 'Kale',             icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -6,  transplantWeeks: -2, directSowWeeks: -2 },
+    { name: 'Broccoli',         icon: '&#129382;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Cauliflower',      icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Cabbage',          icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Brussels Sprouts', icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -8,  transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Peas',             icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -4 },
+    { name: 'Beans (Bush/Pole)',icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 1 },
+    { name: 'Corn',             icon: '&#127805;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 1 },
+    { name: 'Carrot',           icon: '&#129365;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -3 },
+    { name: 'Radish',           icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -4 },
+    { name: 'Beet',             icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -2 },
+    { name: 'Onion',            icon: '&#129473;', category: 'vegetable', seedIndoorsWeeks: -10, transplantWeeks: -4, directSowWeeks: -4 },
+    { name: 'Garlic (fall)',    icon: '&#129476;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: null, fallPlant: true, fallWeeks: -4 },
+    { name: 'Bottle Gourd (Lauki/Dudhi)', icon: '&#129389;', category: 'vegetable', seedIndoorsWeeks: -4, transplantWeeks: 2, directSowWeeks: 3 },
+    { name: 'Bitter Gourd (Karela)',      icon: '&#129389;', category: 'vegetable', seedIndoorsWeeks: -4, transplantWeeks: 2, directSowWeeks: 3 },
+    { name: 'Okra (Bhindi)',              icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -4, transplantWeeks: 2, directSowWeeks: 2 },
+    { name: 'Watermelon',                 icon: '&#127817;', category: 'vegetable', seedIndoorsWeeks: -4, transplantWeeks: 2, directSowWeeks: 2 },
+    { name: 'Papdi (Valor/Indian Beans)', icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -3, transplantWeeks: 2, directSowWeeks: 3 },
+    { name: 'Chowli (Black-Eyed Peas)',   icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 2 },
+    { name: 'Gavar (Cluster Beans)',       icon: '&#129388;', category: 'vegetable', seedIndoorsWeeks: -3, transplantWeeks: 2, directSowWeeks: 3 },
+    { name: 'Basil',            icon: '&#127807;', category: 'herb',      seedIndoorsWeeks: -6,  transplantWeeks: 2,  directSowWeeks: 2 },
+    { name: 'Cilantro',         icon: '&#127807;', category: 'herb',      seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: -2 },
+    { name: 'Dill',             icon: '&#127807;', category: 'herb',      seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 0 },
+    { name: 'Parsley',          icon: '&#127807;', category: 'herb',      seedIndoorsWeeks: -8,  transplantWeeks: -2, directSowWeeks: -2 },
+    // FLOWERS
+    { name: 'Marigold',         icon: '&#127803;', category: 'flower',    seedIndoorsWeeks: -6,  transplantWeeks: 1,  directSowWeeks: 1 },
+    { name: 'Zinnia',           icon: '&#127804;', category: 'flower',    seedIndoorsWeeks: -4,  transplantWeeks: 1,  directSowWeeks: 1 },
+    { name: 'Sunflower',        icon: '&#127803;', category: 'flower',    seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 0 },
+    { name: 'Petunia',          icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -10, transplantWeeks: 1,  directSowWeeks: null },
+    { name: 'Cosmos',           icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -4,  transplantWeeks: 1,  directSowWeeks: 1 },
+    { name: 'Morning Glory',    icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -4,  transplantWeeks: 1,  directSowWeeks: 1 },
+    { name: 'Dahlia',           icon: '&#127799;', category: 'flower',    seedIndoorsWeeks: -6,  transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Snapdragon',       icon: '&#127801;', category: 'flower',    seedIndoorsWeeks: -10, transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Lavender',         icon: '&#128156;', category: 'flower',    seedIndoorsWeeks: -12, transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Sweet Pea',        icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -6,  transplantWeeks: -4, directSowWeeks: -4 },
+    { name: 'Nasturtium',       icon: '&#127802;', category: 'flower',    seedIndoorsWeeks: null, transplantWeeks: null, directSowWeeks: 0 },
+    { name: 'Pansy',            icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -8,  transplantWeeks: -4, directSowWeeks: null },
+    { name: 'Impatiens',        icon: '&#127800;', category: 'flower',    seedIndoorsWeeks: -10, transplantWeeks: 2,  directSowWeeks: null },
+    { name: 'Coleus',           icon: '&#127807;', category: 'flower',    seedIndoorsWeeks: -8,  transplantWeeks: 2,  directSowWeeks: null },
+    // FRUITS
+    { name: 'Strawberry',        icon: '&#127827;', category: 'fruit',     seedIndoorsWeeks: -10, transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Blueberry',         icon: '&#129744;', category: 'fruit',     seedIndoorsWeeks: null, transplantWeeks: -2, directSowWeeks: null },
+    { name: 'Raspberry',         icon: '&#129744;', category: 'fruit',     seedIndoorsWeeks: null, transplantWeeks: -2, directSowWeeks: null },
+];
+
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthColors = ['#5c6bc0','#7e57c2','#66bb6a','#26a69a','#ffb300','#ff7043','#ef5350','#ec407a','#ab47bc','#8d6e63','#78909c','#546e7a'];
+
+let currentSchedule = [];
+let currentZone = null;
+let currentYear = 2026;
+
+function getZone(zip) {
+    const prefix3 = zip.substring(0, 3);
+    if (zipToZone[prefix3]) return zipToZone[prefix3];
+    // Try nearby prefixes
+    const num = parseInt(prefix3);
+    for (let offset = 1; offset <= 5; offset++) {
+        const up = String(num + offset).padStart(3, '0');
+        const down = String(num - offset).padStart(3, '0');
+        if (zipToZone[up]) return zipToZone[up];
+        if (zipToZone[down]) return zipToZone[down];
+    }
+    return null;
+}
+
+function addWeeks(date, weeks) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + weeks * 7);
+    return d;
+}
+
+async function generateCalendar() {
+    const zip = document.getElementById('zipcode').value.trim();
+    currentYear = parseInt(document.getElementById('year').value);
+
+    if (!/^\d{5}$/.test(zip)) {
+        alert('Please enter a valid 5-digit US zipcode.');
+        return;
+    }
+
+    // Use hardcoded zone as initial fallback
+    let zone = getZone(zip) || '6a';
+    currentZone = zone;
+    const frost = zoneFrostDates[zone] || zoneFrostDates['6a'];
+
+    // Check if manual overrides are set
+    const manualLast = document.getElementById('manualLastFrost') ? document.getElementById('manualLastFrost').value : '';
+    const manualFirst = document.getElementById('manualFirstFrost') ? document.getElementById('manualFirstFrost').value : '';
+
+    if (manualLast) document.getElementById('customLastFrost').value = manualLast;
+    if (manualFirst) document.getElementById('customFirstFrost').value = manualFirst;
+
+    // Auto-fetch from NOAA if no manual overrides are set
+    const hasManualOverride = document.getElementById('customLastFrost').value || document.getElementById('customFirstFrost').value;
+    if (!hasManualOverride) {
+        await fetchNOAAFrostDates();
+    }
+
+    // If the NOAA response included a correct zone from USDA data, use it
+    if (window._noaaZone) {
+        zone = window._noaaZone;
+        currentZone = zone;
+    }
+
+    // Now read the frost dates (may have been populated by NOAA fetch)
+    const customLastFrostVal = document.getElementById('customLastFrost').value;
+    const customFirstFrostVal = document.getElementById('customFirstFrost').value;
+    let lastFrostDate, firstFrostDate;
+    let frostSource = 'Zone estimate';
+
+    if (customLastFrostVal && customFirstFrostVal) {
+        const [ly, lm, ld] = customLastFrostVal.split('-').map(Number);
+        const [fy, fm, fd] = customFirstFrostVal.split('-').map(Number);
+        lastFrostDate = new Date(currentYear, lm - 1, ld);
+        firstFrostDate = new Date(currentYear, fm - 1, fd);
+        frostSource = "NOAA 30-year climate normals";
+    } else if (customLastFrostVal) {
+        const [ly, lm, ld] = customLastFrostVal.split('-').map(Number);
+        lastFrostDate = new Date(currentYear, lm - 1, ld);
+        firstFrostDate = new Date(currentYear, frost.firstFrost[0] - 1, frost.firstFrost[1]);
+        frostSource = "NOAA (spring) + Zone estimate (fall)";
+    } else if (customFirstFrostVal) {
+        const [fy, fm, fd] = customFirstFrostVal.split('-').map(Number);
+        lastFrostDate = new Date(currentYear, frost.lastFrost[0] - 1, frost.lastFrost[1]);
+        firstFrostDate = new Date(currentYear, fm - 1, fd);
+        frostSource = "Zone estimate (spring) + NOAA (fall)";
+    } else {
+        lastFrostDate = new Date(currentYear, frost.lastFrost[0] - 1, frost.lastFrost[1]);
+        firstFrostDate = new Date(currentYear, frost.firstFrost[0] - 1, frost.firstFrost[1]);
+        frostSource = "Zone estimate (NOAA unavailable)";
+    }
+
+    // Show zone banner
+    const lastFrostStr = `${monthFull[lastFrostDate.getMonth()]} ${lastFrostDate.getDate()}`;
+    const firstFrostStr = `${monthFull[firstFrostDate.getMonth()]} ${firstFrostDate.getDate()}`;
+    document.getElementById('zoneNumber').textContent = zone.toUpperCase();
+    document.getElementById('zoneTitle').textContent = `USDA Hardiness Zone ${zone.toUpperCase()} \u2022 ${zip}`;
+    document.getElementById('zoneDesc').textContent = `Last spring frost: ~${lastFrostStr} \u2022 First fall frost: ~${firstFrostStr} \u2022 Source: ${frostSource}`;
+    document.getElementById('zoneBanner').classList.add('visible');
+
+    // Generate schedule
+    currentSchedule = [];
+    plants.forEach(plant => {
+        if (plant.seedIndoorsWeeks !== null) {
+            const date = addWeeks(lastFrostDate, plant.seedIndoorsWeeks);
+            if (date.getFullYear() === currentYear) {
+                currentSchedule.push({
+                    plant: plant.name,
+                    icon: plant.icon,
+                    category: plant.category,
+                    type: 'seed',
+                    typeLabel: 'Start Indoors',
+                    date: date,
+                    month: date.getMonth()
+                });
+            }
+        }
+        if (plant.transplantWeeks !== null) {
+            const date = addWeeks(lastFrostDate, plant.transplantWeeks);
+            if (date.getFullYear() === currentYear) {
+                currentSchedule.push({
+                    plant: plant.name,
+                    icon: plant.icon,
+                    category: plant.category,
+                    type: 'transplant',
+                    typeLabel: 'Transplant Outside',
+                    date: date,
+                    month: date.getMonth()
+                });
+            }
+        }
+        if (plant.directSowWeeks !== null) {
+            const date = addWeeks(lastFrostDate, plant.directSowWeeks);
+            if (date.getFullYear() === currentYear) {
+                currentSchedule.push({
+                    plant: plant.name,
+                    icon: plant.icon,
+                    category: plant.category,
+                    type: 'direct',
+                    typeLabel: 'Direct Sow Outside',
+                    date: date,
+                    month: date.getMonth()
+                });
+            }
+        }
+        if (plant.fallPlant && plant.fallWeeks !== null) {
+            const date = addWeeks(firstFrostDate, plant.fallWeeks);
+            if (date.getFullYear() === currentYear) {
+                currentSchedule.push({
+                    plant: plant.name,
+                    icon: plant.icon,
+                    category: plant.category,
+                    type: 'direct',
+                    typeLabel: 'Plant Cloves Outside',
+                    date: date,
+                    month: date.getMonth()
+                });
+            }
+        }
+    });
+
+    currentSchedule.sort((a, b) => a.date - b.date);
+
+    renderCalendarView();
+    renderTimelineView();
+    renderListView();
+
+    document.getElementById('tabs').style.display = 'flex';
+    document.getElementById('whatsappSection').classList.add('visible');
+    switchTab('calendar');
+}
+
+function renderCalendarView() {
+    const container = document.getElementById('calendarView');
+
+    const actionLabels = { seed: 'Start Indoors', transplant: 'Transplant / Plant', direct: 'Direct Sow' };
+    const chipClass = { seed: 'chip-seed', transplant: 'chip-transplant', direct: 'chip-direct' };
+    const badgeClass = { seed: 'action-badge-seed', transplant: 'action-badge-transplant', direct: 'action-badge-direct' };
+
+    // Group by date+action key
+    const rows = {};
+    const rowOrder = [];
+    currentSchedule.forEach(item => {
+        const dateKey = item.date.toISOString().slice(0, 10);
+        const key = dateKey + '|' + item.type;
+        if (!rows[key]) {
+            rows[key] = { date: item.date, month: item.month, action: item.type, items: [] };
+            rowOrder.push(key);
+        }
+        rows[key].items.push(item);
+    });
+
+    // Sort by date then action order
+    const actionSort = { seed: 0, transplant: 1, direct: 2 };
+    rowOrder.sort((a, b) => {
+        const ra = rows[a], rb = rows[b];
+        if (ra.date - rb.date !== 0) return ra.date - rb.date;
+        return (actionSort[ra.action] || 0) - (actionSort[rb.action] || 0);
+    });
+
+    // Legend
+    let html = `<div class="cal-legend">
+        <span class="plant-chip chip-seed">&#127793; Start Indoors</span>
+        <span class="plant-chip chip-transplant">&#127793; Transplant / Plant</span>
+        <span class="plant-chip chip-direct">&#127793; Direct Sow</span>
+    </div>`;
+
+    html += `<div class="cal-table-wrap"><table class="cal-table">
+    <thead><tr>
+        <th class="col-date">Date</th>
+        <th class="col-action">Action</th>
+        <th class="col-plants">Plants</th>
+    </tr></thead><tbody>`;
+
+    // Count how many action rows share each date for rowspan
+    const dateRowCount = {};
+    rowOrder.forEach(key => {
+        const dateKey = key.split('|')[0];
+        dateRowCount[dateKey] = (dateRowCount[dateKey] || 0) + 1;
+    });
+
+    let lastMonth = -1;
+    let lastDateKey = '';
+
+    rowOrder.forEach(key => {
+        const row = rows[key];
+        const m = row.month;
+        const dateKey = key.split('|')[0];
+        const isFirstForDate = dateKey !== lastDateKey;
+
+        // Month divider row
+        if (m !== lastMonth) {
+            html += `<tr class="cal-month-divider"><td colspan="3">${monthFull[m]} ${currentYear}</td></tr>`;
+            lastMonth = m;
+        }
+
+        html += `<tr>`;
+
+        if (isFirstForDate) {
+            const dayNum = row.date.getDate();
+            const dayName = row.date.toLocaleDateString('en-US', { weekday: 'short' });
+            const span = dateRowCount[dateKey];
+            html += `<td class="date-cell" style="background:${monthColors[m]}" ${span > 1 ? `rowspan="${span}"` : ''}>
+                <span class="date-day">${dayNum}</span>
+                <span class="date-month">${dayName}</span>
+            </td>`;
+            lastDateKey = dateKey;
+        }
+
+        html += `<td class="action-cell"><span class="action-badge ${badgeClass[row.action]}">${actionLabels[row.action]}</span></td>`;
+        html += `<td>`;
+        row.items.forEach(item => {
+            html += `<span class="plant-chip ${chipClass[row.action]}">${item.icon} ${item.plant}</span> `;
+        });
+        html += `</td></tr>`;
+    });
+
+    html += `</tbody></table></div>`;
+    container.innerHTML = html;
+}
+
+function renderTimelineView() {
+    const container = document.getElementById('timelineView');
+    // Get unique plants
+    const plantMap = {};
+    currentSchedule.forEach(item => {
+        if (!plantMap[item.plant]) plantMap[item.plant] = { icon: item.icon, events: [] };
+        plantMap[item.plant].events.push(item);
+    });
+
+    let html = `<div class="legend" style="margin-bottom:1rem;">
+        <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(90deg,#ffcc80,#ffa726)"></div> Start Indoors</div>
+        <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(90deg,#a5d6a7,#66bb6a)"></div> Transplant Outside</div>
+        <div class="legend-item"><div class="legend-dot" style="background:linear-gradient(90deg,#90caf9,#42a5f5)"></div> Direct Sow</div>
+    </div>`;
+    html += '<div class="timeline-container">';
+    html += '<div class="timeline-header"><span></span>';
+    monthNames.forEach(m => html += `<span>${m}</span>`);
+    html += '</div>';
+
+    Object.entries(plantMap).forEach(([name, data]) => {
+        html += `<div class="timeline-row">`;
+        html += `<span class="timeline-plant-name">${data.icon} ${name}</span>`;
+        for (let m = 0; m < 12; m++) {
+            html += `<div class="timeline-cell">`;
+            data.events.forEach(ev => {
+                if (ev.month === m) {
+                    const dayFrac = ev.date.getDate() / 31;
+                    const barClass = ev.type === 'seed' ? 'bar-seed' : ev.type === 'transplant' ? 'bar-transplant' : 'bar-direct';
+                    html += `<div class="timeline-bar ${barClass}" style="left:${dayFrac*40}%;width:50%;"></div>`;
+                }
+            });
+            html += `</div>`;
+        }
+        html += `</div>`;
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+function renderListView() {
+    const container = document.getElementById('listView');
+    let html = `<table class="list-table">
+        <thead><tr><th></th><th>Plant</th><th>Action</th><th>Date</th><th>Category</th></tr></thead><tbody>`;
+    currentSchedule.forEach(item => {
+        const tagClass = item.type === 'seed' ? 'tag-seed' : item.type === 'transplant' ? 'tag-transplant' : 'tag-direct';
+        html += `<tr>
+            <td>${item.icon}</td>
+            <td>${item.plant}</td>
+            <td><span class="plant-tag ${tagClass}">${item.typeLabel}</span></td>
+            <td>${monthFull[item.date.getMonth()]} ${item.date.getDate()}, ${item.date.getFullYear()}</td>
+            <td style="text-transform:capitalize">${item.category}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((el, i) => {
+        el.classList.toggle('active', (tab === 'calendar' && i === 0) || (tab === 'timeline' && i === 1) || (tab === 'list' && i === 2));
+    });
+    document.getElementById('calendarView').className = 'calendar-section' + (tab === 'calendar' ? ' visible' : '');
+    document.getElementById('timelineView').className = 'timeline-view' + (tab === 'timeline' ? ' visible' : '');
+    document.getElementById('listView').className = 'list-view' + (tab === 'list' ? ' visible' : '');
+}
+
+// ============================================================
+// TWILIO WHATSAPP INTEGRATION
+// ============================================================
+
+function getPhone() {
+    return document.getElementById('userPhone').value.trim();
+}
+
+function validatePhone(phone) {
+    if (!phone) return 'Please enter your WhatsApp number';
+    if (!/^\+\d{10,15}$/.test(phone)) return 'Phone number must start with + and country code (e.g. +14085551234)';
+    return null;
+}
+
+function showStatus(msg, type) {
+    const el = document.getElementById('reminderStatus');
+    el.textContent = msg;
+    el.className = 'reminder-status ' + type;
+}
+
+async function sendTestMessage() {
+    const phone = getPhone();
+    const err = validatePhone(phone);
+    if (err) { showStatus(err, 'error'); return; }
+
+    showStatus('Sending test message...', 'info');
+    try {
+        const resp = await fetch('/send-test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Failed to send');
+        showStatus('Test message sent! Check your WhatsApp.', 'success');
+    } catch (e) {
+        showStatus('Error: ' + e.message, 'error');
+    }
+}
+
+async function scheduleAllReminders() {
+    const phone = getPhone();
+    const err = validatePhone(phone);
+    if (err) { showStatus(err, 'error'); return; }
+
+    if (currentSchedule.length === 0) {
+        showStatus('No planting schedule generated yet.', 'error');
+        return;
+    }
+
+    const now = new Date();
+    const reminders = [];
+    currentSchedule.forEach(item => {
+        const reminderDate = new Date(item.date);
+        reminderDate.setDate(reminderDate.getDate() - 3);
+        if (reminderDate > now) {
+            reminders.push({ ...item, reminderDate });
+        }
+    });
+
+    if (reminders.length === 0) {
+        showStatus('No upcoming planting dates to schedule reminders for.', 'error');
+        return;
+    }
+
+    showStatus(`Sending ${reminders.length} reminders to your WhatsApp...`, 'info');
+
+    const reminderMessages = reminders.map(r => ({
+        message: `\u{1F331} Planting Reminder!\n\n${r.icon} ${r.plant} \u2014 ${r.typeLabel}\n\u{1F4C5} Planting date: ${monthFull[r.date.getMonth()]} ${r.date.getDate()}, ${r.date.getFullYear()}\n\u23F0 That's in 3 days!\n\nZone: ${currentZone.toUpperCase()}\n\n\u{1F33F} Tip: Check soil temp and weather before planting.`
+    }));
+
+    try {
+        const resp = await fetch('/schedule-reminders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, reminders: reminderMessages })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Failed to send');
+        showStatus(`\u2705 ${data.sent} reminder(s) sent to your WhatsApp!`, 'success');
+        renderScheduledList(reminders);
+    } catch (e) {
+        showStatus('Error: ' + e.message, 'error');
+    }
+}
+
+function renderScheduledList(reminders) {
+    const container = document.getElementById('scheduledList');
+    let html = `<h3>\u{1F4CB} Scheduled Reminders (${reminders.length})</h3>`;
+    reminders.forEach(r => {
+        html += `<div class="scheduled-item">
+            <div class="plant-info">
+                <span>${r.icon}</span>
+                <span><strong>${r.plant}</strong> \u2014 ${r.typeLabel}</span>
+            </div>
+            <div class="reminder-date">\u{1F514} Reminder: ${monthNames[r.reminderDate.getMonth()]} ${r.reminderDate.getDate()} \u2192 Plant: ${monthNames[r.date.getMonth()]} ${r.date.getDate()}</div>
+        </div>`;
+    });
+    container.innerHTML = html;
+}
+
+// ============================================================
+// ICS CALENDAR EXPORT
+// ============================================================
+function exportICS() {
+    if (currentSchedule.length === 0) {
+        showStatus('Generate a calendar first!', 'error');
+        return;
+    }
+
+    let ics = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Planting Calendar//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Planting Calendar ${currentYear} (Zone ${currentZone.toUpperCase()})
+`;
+
+    currentSchedule.forEach((item, idx) => {
+        const d = item.date;
+        const dateStr = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+        // Reminder 3 days before
+        const reminderDate = new Date(d);
+        reminderDate.setDate(reminderDate.getDate() - 3);
+
+        ics += `BEGIN:VEVENT
+UID:planting-${idx}-${dateStr}@plantcal
+DTSTART;VALUE=DATE:${dateStr}
+SUMMARY:${item.typeLabel}: ${item.plant}
+DESCRIPTION:Zone ${currentZone.toUpperCase()} - ${item.typeLabel} for ${item.plant}. Check soil temperature and weather conditions.
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:${item.plant} - ${item.typeLabel} in 3 days!
+END:VALARM
+END:VEVENT
+`;
+    });
+
+    ics += 'END:VCALENDAR';
+
+    const blob = new Blob([ics], { type: 'text/calendar' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `planting-calendar-${currentYear}-zone-${currentZone}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    showStatus('Calendar exported! Import the .ics file into Google Calendar, Apple Calendar, or Outlook.', 'success');
+}
+
+// ============================================================
+// NOAA CDO API INTEGRATION
+// ============================================================
+
+function showNOAAStatus(msg, type) {
+    const el = document.getElementById('noaaStatus');
+    el.style.display = 'block';
+    el.textContent = msg;
+    if (type === 'success') { el.style.background = '#e8f5e9'; el.style.color = '#2e7d32'; }
+    else if (type === 'error') { el.style.background = '#ffebee'; el.style.color = '#c62828'; }
+    else { el.style.background = '#e3f2fd'; el.style.color = '#1565c0'; }
+}
+
+function dayOfYearToDate(doy, year) {
+    const date = new Date(year, 0, 1);
+    date.setDate(date.getDate() + doy - 1);
+    return date;
+}
+
+async function fetchNOAAFrostDates() {
+    const zip = document.getElementById('zipcode').value.trim();
+    const year = parseInt(document.getElementById('year').value);
+
+    if (!/^\d{5}$/.test(zip)) {
+        showNOAAStatus('Please enter a valid 5-digit zipcode first.', 'error');
+        return;
+    }
+
+    showNOAAStatus('Fetching frost dates from NOAA for ZIP ' + zip + ' (searching nearby weather stations, may take a moment)...', 'info');
+
+    // Use the local Python proxy server to avoid CORS issues
+    // The proxy at /frost-dates/<zip> handles the NOAA API call server-side
+    const localProxyUrl = `/frost-dates/${zip}`;
+
+    try {
+        const response = await fetch(localProxyUrl, { signal: AbortSignal.timeout(60000) });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Store the correct zone if the server returned one
+        if (data.zone) {
+            window._noaaZone = data.zone;
+        }
+
+        if (!data.found) {
+            showNOAAStatus(
+                `No NOAA frost data for ZIP ${zip}. ${data.error || 'Try a nearby zipcode.'} Using zone estimates instead.`,
+                'error'
+            );
+            return;
+        }
+
+        // Convert day-of-year to dates and populate the hidden fields
+        if (data.lastFrostDOY) {
+            const d = dayOfYearToDate(data.lastFrostDOY, year);
+            document.getElementById('customLastFrost').value =
+                `${year}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+        if (data.firstFrostDOY) {
+            const d = dayOfYearToDate(data.firstFrostDOY, year);
+            document.getElementById('customFirstFrost').value =
+                `${year}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // Build status message
+        const lastD = data.lastFrostDOY ? dayOfYearToDate(data.lastFrostDOY, year) : null;
+        const firstD = data.firstFrostDOY ? dayOfYearToDate(data.firstFrostDOY, year) : null;
+        let msg = `NOAA data loaded (${data.probability} probability, 1991-2020 normals)`;
+        if (lastD) msg += ` | Last frost: ${monthFull[lastD.getMonth()]} ${lastD.getDate()}`;
+        if (firstD) msg += ` | First frost: ${monthFull[firstD.getMonth()]} ${firstD.getDate()}`;
+        if (data.station) msg += ` | Station: ${data.station}`;
+        if (data.matchedZip && data.matchedZip !== zip) msg += ` | Via ZIP ${data.matchedZip}`;
+        if (data.note) msg += ` | ${data.note}`;
+
+        showNOAAStatus(msg, 'success');
+
+    } catch (err) {
+        // If local server isn't running, fall back to zone estimates silently
+        if (err.name === 'TypeError' || err.name === 'AbortError' || err.message.includes('Failed to fetch')) {
+            showNOAAStatus(
+                'Local server not detected. Run "python3 start-app.py" for NOAA data, or using zone estimates.',
+                'info'
+            );
+        } else {
+            showNOAAStatus('NOAA fetch error: ' + err.message + '. Using zone estimates.', 'error');
+        }
+    }
+}
+
+// Helper functions for custom frost dates
+function updateAlmanacLink() {
+    const zip = document.getElementById('zipcode').value.trim();
+    if (/^\d{5}$/.test(zip)) {
+        window.open(`https://www.almanac.com/gardening/frostdates/zipcode/${zip}`, '_blank');
+    } else {
+        window.open('https://www.almanac.com/gardening/frostdates', '_blank');
+    }
+    return false;
+}
+
+function clearCustomDates() {
+    document.getElementById('customLastFrost').value = '';
+    document.getElementById('customFirstFrost').value = '';
+    if (document.getElementById('manualLastFrost')) document.getElementById('manualLastFrost').value = '';
+    if (document.getElementById('manualFirstFrost')) document.getElementById('manualFirstFrost').value = '';
+    showNOAAStatus('Custom dates cleared. NOAA data will be fetched on next Generate.', 'info');
+}
+
+function applyManualDates() {
+    const ml = document.getElementById('manualLastFrost').value;
+    const mf = document.getElementById('manualFirstFrost').value;
+    if (!ml && !mf) {
+        showNOAAStatus('Enter at least one frost date to override.', 'error');
+        return;
+    }
+    if (ml) document.getElementById('customLastFrost').value = ml;
+    if (mf) document.getElementById('customFirstFrost').value = mf;
+    showNOAAStatus('Manual frost dates applied. Click "Generate Calendar" to update.', 'success');
+}
+
+// Auto-update the Almanac link when zipcode changes
+document.getElementById('zipcode').addEventListener('input', function() {
+    const zip = this.value.trim();
+    const link = document.getElementById('almanacLink');
+    if (/^\d{5}$/.test(zip)) {
+        link.href = `https://www.almanac.com/gardening/frostdates/zipcode/${zip}`;
+    } else {
+        link.href = 'https://www.almanac.com/gardening/frostdates';
+    }
+});
+
+// Generate button with loading state
+async function handleGenerate() {
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '&#9203; Fetching NOAA data & generating...';
+    try {
+        await generateCalendar();
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '&#127807; Generate Calendar';
+    }
+}
+
+// Enter key support
+document.getElementById('zipcode').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleGenerate();
+});
+</script>
+
+</body>
+</html>
